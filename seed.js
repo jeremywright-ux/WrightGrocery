@@ -26,7 +26,7 @@ window.SEED=[
 ["Superstore","7. Dairy & Cheese",["Buttermilk","Orange Juice","Whipping Cream","Black Diamond Cheese Strings","Shredded Cheese - Mozza","Shredded Cheese - Nacho/Mix","Cream Cheese Spread","Flavoured Yogurt","Plain Yogurt","Cottage Cheese","Margarine","Sour Cream (250 mL)","Sour Cream (500 mL)","Milk 2L"]],
 ["Superstore","8. Bakery",["French Bread","Naan","Wraps","Sour Dough","WW Bread","Dinner Buns","HD Buns","Bagels","English Muffins","Grilled Cheese Loaf","Hamburger Buns","Pulled Pork/Beef Buns","Large Pita"]],
 ["Italian Centre","1. Deli",["Parm","Olives","Deli Meat","Provolone","Burrata","Mozzarella - Fresh","Pancetta Chunk"]],
-["Italian Centre","Pantry",["Licorice","Candy","Mint dried","Parsnips","San Marzano Tomatoes"]],
+["Italian Centre","2. Pantry",["Licorice","Candy","Mint dried","Parsnips","San Marzano Tomatoes"]],
 ["Stawnichy's","1. Any",["Cabbage Rolls - Sweet","Cabbage Rolls - Sour","Garlic Sausage","Licorice","Candy","Pickled Beets"]],
 ["Other","1. Items",["Amazon Hair Powder","Beer","Red Wine","Amazon glass containers"]]
 ]}
