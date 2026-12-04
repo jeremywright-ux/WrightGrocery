@@ -71,6 +71,8 @@ h3.sec{display:flex;align-items:center;justify-content:space-between}
 .tg small{color:var(--mute);font-weight:400;font-size:13px;margin-left:4px}
 ul[hidden]{display:none}
 textarea{resize:vertical}
+.step .qin{width:54px;min-width:0;text-align:center;padding:6px 2px;font-size:16px;border-radius:10px}
+.step .un{color:var(--mute);font-size:13px;margin:0 4px 0 3px}
 .lab{font-size:14px;color:var(--mute)}
 .rres{max-height:190px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .rres button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:16px;padding:10px 12px}
@@ -149,7 +151,7 @@ body>*:not(#print){display:none!important}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"});
-const VER=19;let _ord;
+const VER=20;let _ord;
 const sOrd=(a,b)=>{const o=_ord||(_ord=(window.STORE_ORDER||[...new Set((window.SEED||[]).flatMap(t=>t.items.map(x=>x[0])))]).map(x=>x.toLowerCase())),i=o.indexOf(a.toLowerCase()),j=o.indexOf(b.toLowerCase());return(i<0?1e9:i)-(j<0?1e9:j)||nat(a,b)};
 const STEP={g:50,ml:50,kg:.5,L:.5,l:.5,lb:.5},step=u=>STEP[u]??1;
 const num=q=>{q=parseFloat(q);return isNaN(q)?"":+q.toFixed(2)};
@@ -187,7 +189,7 @@ function secKeys(){
 function row(i){
   const t=S.trip[i.id],d=`data-id="${i.id}"`;
   return `<li class="${t?"on":""}"><button class="tick" data-act="tog" ${d} aria-label="Toggle ${esc(i.name)}"></button><span class="txt" data-act="tog" ${d}>${esc(i.name)}${t?`<small class="note${t.note?"":" add"}" data-act="note" ${d}>${t.note?esc(t.note):"+ note"}</small>`:""}</span>`+
-  (t?`<span class="step"><button data-act="dec" ${d} aria-label="Less">−</button><b>${fmt(t.qty,t.unit)}</b><button data-act="inc" ${d} aria-label="More">+</button></span>`:`<span class="def">${fmt(i.qty,i.unit)}</span>`)+
+  (t?`<span class="step"><button data-act="dec" ${d} aria-label="Less">−</button><input class="qin" data-id="${i.id}" inputmode="decimal" value="${num(t.qty)}" aria-label="Amount for ${esc(i.name)}"><small class="un">${esc(t.unit||"")}</small><button data-act="inc" ${d} aria-label="More">+</button></span>`:`<span class="def">${fmt(i.qty,i.unit)}</span>`)+
   `<button class="ed" data-act="edit" ${d} aria-label="Edit ${esc(i.name)}">✎</button></li>`;
 }
 function pickHtml(){
@@ -256,14 +258,30 @@ function recHtml(){
   if(!rs.length)return h+`<div class="empty">No recipes yet.<br>Tap New recipe to save your first one.</div>`;
   return h+rs.map(r=>{const n=(r.items||[]).filter(i=>S.catalog[i.id]).length;return `<div class="rc"><h2>${esc(r.name)}</h2><div class="m">${n} ingredient${n===1?"":"s"}${r.steps?" · has instructions":""}</div><div class="acts"><button class="btn" data-act="radd" data-id="${r.id}">Add to pick list</button><button class="btn alt" data-act="rview" data-id="${r.id}">View</button></div></div>`}).join("");
 }
+const FAM={g:["w",1],kg:["w",1000],ml:["v",1],l:["v",1000]};
+function addQty(t,i){
+  const a=(t.unit||"").toLowerCase(),b=(i.unit||"").toLowerCase(),q=+i.qty||1,e=+t.qty||0;
+  if(a===b)return +(e+q).toFixed(2);
+  const x=FAM[a],y=FAM[b];
+  if(x&&y&&x[0]===y[0])return +(e+q*y[1]/x[1]).toFixed(2);
+  return null;
+}
 function addRecipe(id){
   const r=S.recipes[id];if(!r)return;
-  const ch={};let n=0,had=0;
-  for(const i of r.items||[]){if(!S.catalog[i.id])continue;if(S.trip[i.id]){had++;continue}ch["trip."+i.id]={qty:+i.qty||1,unit:i.unit||"",got:false};n++}
+  const ch={};let n=0,up=0,sk=0;
+  for(const i of r.items||[]){
+    if(!S.catalog[i.id])continue;
+    const t=S.trip[i.id];
+    if(!t){ch["trip."+i.id]={qty:+i.qty||1,unit:i.unit||"",got:false};n++;continue}
+    const q=addQty(t,i);
+    if(q===null){sk++;continue}
+    ch["trip."+i.id]={...t,qty:q,got:false};up++;
+  }
   $("#vsheet").hidden=true;
   view="pick";try{localStorage.setItem("v",view)}catch(e){}
   apply(ch);
-  toast("Added "+n+" item"+(n===1?"":"s")+" from "+r.name+(had?" ("+had+" already on your list)":""));
+  const parts=[];if(n)parts.push(n+" new");if(up)parts.push(up+" increased");if(sk)parts.push(sk+" skipped (different units)");
+  toast(r.name+": "+(parts.join(", ")||"nothing to add"));
 }
 function viewRecipe(id){
   const r=S.recipes[id];if(!r)return;
@@ -287,7 +305,7 @@ function openRecipe(id){
   drawIng();drawRes();$("#rsheet").hidden=false;if(!id)$("#rname").focus();
 }
 function drawIng(){
-  $("#ring").innerHTML=rd.items.length?rd.items.map(i=>{const c=S.catalog[i.id];return `<div class="ri"><span class="nm">${esc(c.name)}<small>${esc(key(c))} · ${esc(ais(c))}</small></span><span class="step"><button type="button" data-ra="dec" data-id="${i.id}" aria-label="Less">−</button><b>${fmt(i.qty,i.unit)}</b><button type="button" data-ra="inc" data-id="${i.id}" aria-label="More">+</button></span><button type="button" class="ed" data-ra="del" data-id="${i.id}" aria-label="Remove ${esc(c.name)}">×</button></div>`}).join(""):`<div style="padding:6px 0;color:var(--mute)">No ingredients yet. Search below to add some.</div>`;
+  $("#ring").innerHTML=rd.items.length?rd.items.map(i=>{const c=S.catalog[i.id];return `<div class="ri"><span class="nm">${esc(c.name)}<small>${esc(key(c))} · ${esc(ais(c))}</small></span><span class="step"><button type="button" data-ra="dec" data-id="${i.id}" aria-label="Less">−</button><input class="qin" data-id="${i.id}" inputmode="decimal" value="${num(i.qty)}" aria-label="Amount for ${esc(c.name)}"><small class="un">${esc(i.unit||"")}</small><button type="button" data-ra="inc" data-id="${i.id}" aria-label="More">+</button></span><button type="button" class="ed" data-ra="del" data-id="${i.id}" aria-label="Remove ${esc(c.name)}">×</button></div>`}).join(""):`<div style="padding:6px 0;color:var(--mute)">No ingredients yet. Search below to add some.</div>`;
 }
 function drawRes(){
   const q=$("#rq").value.trim().toLowerCase(),have=new Set(rd.items.map(i=>i.id));
@@ -295,6 +313,13 @@ function drawRes(){
   $("#rres").innerHTML=m.length?m.map(i=>`<button type="button" data-ra="add" data-id="${i.id}">${esc(i.name)}<small>${esc(key(i))} · ${esc(ais(i))}</small></button>`).join(""):`<div style="padding:10px 12px;color:var(--mute)">No matching items. Use New item… to create one.</div>`;
 }
 $("#rq").oninput=()=>{if(rd)drawRes()};
+$("#rsheet").addEventListener("change",e=>{
+  const el=e.target;if(!rd||!el.classList.contains("qin"))return;
+  const it=rd.items.find(i=>i.id===el.dataset.id);if(!it)return;
+  const n=parseFloat(String(el.value).replace(",","."));
+  if(n>0)it.qty=+n.toFixed(2);
+  el.value=num(it.qty);
+});
 $("#rsheet").onclick=e=>{
   const b=e.target.closest("[data-ra]");if(!b||!rd)return;
   const id=b.dataset.id,a=b.dataset.ra,it=rd.items.find(i=>i.id===id);
@@ -335,6 +360,13 @@ function render(){
 }
 
 $("#main").addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;render()}});
+$("#main").addEventListener("change",e=>{
+  const el=e.target;if(!el.classList.contains("qin"))return;
+  const t=S.trip[el.dataset.id],n=parseFloat(String(el.value).replace(",","."));
+  if(!t)return;
+  if(isNaN(n)||n<=0){render();return}
+  apply({["trip."+el.dataset.id]:{...t,qty:+n.toFixed(2)}});
+});
 $("#main").addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act,id=b.dataset.id,c=S.catalog[id],t=S.trip[id];
