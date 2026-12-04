@@ -40,7 +40,7 @@ li.on{background:var(--tint)}
 .step b{min-width:46px;text-align:center;font-size:16px}
 .ed{border:0;background:none;color:var(--mute);font-size:18px;padding:10px 8px}
 .tools{display:flex;gap:8px}
-input,select{font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+input,select,textarea{font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
 .tools input{flex:1;min-width:0}
 input:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .btn{border:0;border-radius:12px;background:var(--sticker);color:var(--onst);font:inherit;font-weight:700;padding:0 16px;white-space:nowrap;min-height:46px}
@@ -59,7 +59,7 @@ nav b{background:var(--sticker);color:var(--onst);border-radius:999px;padding:1p
 nav b:empty{display:none}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
 .sheet[hidden]{display:none}
-.sheet form{background:var(--bg);width:100%;max-width:600px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);display:grid;gap:10px;max-height:92%;overflow:auto}
+.sheet form,.sheet .card{background:var(--bg);width:100%;max-width:600px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);display:grid;gap:10px;max-height:92%;overflow:auto}
 .sheet label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -70,6 +70,20 @@ h3.sec{display:flex;align-items:center;justify-content:space-between}
 .tg[aria-expanded=false] .chev{transform:rotate(-90deg)}
 .tg small{color:var(--mute);font-weight:400;font-size:13px;margin-left:4px}
 ul[hidden]{display:none}
+textarea{resize:vertical}
+.lab{font-size:14px;color:var(--mute)}
+.rres{max-height:190px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.rres button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:16px;padding:10px 12px}
+.rres small,.ri small{display:block;color:var(--mute);font-size:13px}
+.ri{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ri .nm{flex:1}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.rc h2{margin:0 0 4px}
+.rc .m{color:var(--mute);font-size:14px}
+.rc .acts{margin-top:10px}
+.steps{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 76px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;text-align:center;z-index:9}
+#toast[hidden]{display:none}
 .tick.on{background:var(--green)}
 .tick.on::after{content:"✓"}
 h3.sec .sx{margin-right:8px}
@@ -105,8 +119,20 @@ body>*:not(#print){display:none!important}
 <body>
 <header><h1 id="ttl"></h1><button class="sync" id="sync"></button></header>
 <main id="main"></main>
-<nav><button data-v="pick">Pick</button><button data-v="shop">Shop<b id="badge"></b></button></nav>
+<nav><button data-v="pick">Pick</button><button data-v="shop">Shop<b id="badge"></b></button><button data-v="rec">Recipes</button></nav>
 <div id="print"></div>
+<div id="toast" hidden></div>
+<div class="sheet" id="vsheet" hidden><div class="card" id="vbody"></div></div>
+<div class="sheet" id="rsheet" hidden><div class="card">
+<h2 id="rh" style="margin:0"></h2>
+<label>Recipe name<input id="rname" placeholder="e.g. Tacos"></label>
+<div><b class="lab">Ingredients</b><div id="ring"></div></div>
+<label>Add ingredient<input id="rq" type="search" placeholder="Search your items"></label>
+<div class="rres" id="rres"></div>
+<button type="button" class="btn alt" id="rnew">New item…</button>
+<label>Cooking instructions<textarea id="rs" rows="6" placeholder="Steps, tips, oven temperature…"></textarea></label>
+<div class="acts"><button type="button" class="btn" id="rsave">Save recipe</button><button type="button" class="btn alt" id="rcx">Cancel</button><button type="button" class="btn del" id="rdel">Delete</button></div>
+</div></div>
 <div class="sheet" id="sheet" hidden>
 <form id="f" autocomplete="off">
 <h2 id="sh" style="margin:0"></h2>
@@ -123,15 +149,15 @@ body>*:not(#print){display:none!important}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"});
-const VER=18;let _ord;
+const VER=19;let _ord;
 const sOrd=(a,b)=>{const o=_ord||(_ord=(window.STORE_ORDER||[...new Set((window.SEED||[]).flatMap(t=>t.items.map(x=>x[0])))]).map(x=>x.toLowerCase())),i=o.indexOf(a.toLowerCase()),j=o.indexOf(b.toLowerCase());return(i<0?1e9:i)-(j<0?1e9:j)||nat(a,b)};
 const STEP={g:50,ml:50,kg:.5,L:.5,l:.5,lb:.5},step=u=>STEP[u]??1;
 const num=q=>{q=parseFloat(q);return isNaN(q)?"":+q.toFixed(2)};
 const fmt=(q,u)=>[num(q),u].filter(x=>x!=="").join(" ");
 const key=i=>i.store||"No store",ais=i=>i.aisle||"Other";
 const LABEL={local:"Not synced",saving:"Saving…",offline:"Offline",synced:"Synced",error:"Sync error"};
-let lastErr="",tried=false,S={catalog:{},trip:{},sdone:{}},view=localStorage.getItem("v")||"pick",flt="",shopStore="",q="",editing=null,more=false,ref=null,status="local",lastS="",lastA="";
-try{const c=JSON.parse(localStorage.getItem("g2"));if(c)S={catalog:c.catalog||{},trip:c.trip||{},sdone:c.sdone||{}}}catch(e){}
+let lastErr="",tried=false,S={catalog:{},trip:{},sdone:{},recipes:{}},view=localStorage.getItem("v")||"pick",flt="",shopStore="",q="",editing=null,more=false,ref=null,status="local",lastS="",lastA="";
+try{const c=JSON.parse(localStorage.getItem("g2"));if(c)S={catalog:c.catalog||{},trip:c.trip||{},sdone:c.sdone||{},recipes:c.recipes||{}}}catch(e){}
 const cache=()=>{try{localStorage.setItem("g2",JSON.stringify(S))}catch(e){}};
 const items=()=>Object.entries(S.catalog).map(([id,c])=>({id,...c}));
 let _si;
@@ -210,9 +236,11 @@ function resetFromSeed(){
   if(!confirm("Replace the shared catalog with the "+Object.keys(cat).length+" items in seed.js ("+st.join(", ")+")?\n\nThis changes the list on every device. Items you added or edited in the app that aren't in seed.js will be removed. Your current shopping list is kept where the item names match."))return;
   const nk=new Map(Object.entries(cat).map(([id,c])=>[(c.store+"|"+c.name).toLowerCase().trim(),id])),trip={};
   for(const[id,t]of Object.entries(S.trip)){const c=S.catalog[id],nid=c&&nk.get((key(c)+"|"+c.name).toLowerCase().trim());if(nid)trip[nid]=t}
-  S={catalog:cat,trip,sdone:S.sdone||{}};cache();render();
+  const recipes={};
+  for(const[rid,r]of Object.entries(S.recipes||{}))recipes[rid]={...r,items:(r.items||[]).map(i=>{const c=S.catalog[i.id],nid=c&&nk.get((key(c)+"|"+c.name).toLowerCase().trim());return nid?{...i,id:nid}:null}).filter(Boolean)};
+  S={catalog:cat,trip,sdone:S.sdone||{},recipes};cache();render();
   try{localStorage.setItem("seedv",seedTop())}catch(e){}
-  if(ref)ref.update({catalog:cat,trip,seedv:seedTop()}).catch(fail);
+  if(ref)ref.update({catalog:cat,trip,recipes,seedv:seedTop()}).catch(fail);
 }
 function seedText(){
   const g=group(items()),rows=[];
@@ -220,6 +248,70 @@ function seedText(){
     rows.push(JSON.stringify([s,a,g[s][a].sort(oCmp).map(i=>(+i.qty===1&&!i.unit)?i.name:[i.name,+i.qty,i.unit||""])]));
   return "// Starter catalog (copied from the app). Loaded once into a brand new list.\nwindow.SEED=[\n{v:1,items:[\n"+rows.join(",\n")+"\n]}\n];\n";
 }
+let rd=null,inRecipe=false;
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},3500)}
+function recHtml(){
+  const rs=Object.entries(S.recipes).map(([id,r])=>({id,...r})).sort((a,b)=>nat(a.name,b.name));
+  const h=`<div class="tools"><button class="btn" data-act="rnew" style="flex:1">New recipe</button></div>`;
+  if(!rs.length)return h+`<div class="empty">No recipes yet.<br>Tap New recipe to save your first one.</div>`;
+  return h+rs.map(r=>{const n=(r.items||[]).filter(i=>S.catalog[i.id]).length;return `<div class="rc"><h2>${esc(r.name)}</h2><div class="m">${n} ingredient${n===1?"":"s"}${r.steps?" · has instructions":""}</div><div class="acts"><button class="btn" data-act="radd" data-id="${r.id}">Add to pick list</button><button class="btn alt" data-act="rview" data-id="${r.id}">View</button></div></div>`}).join("");
+}
+function addRecipe(id){
+  const r=S.recipes[id];if(!r)return;
+  const ch={};let n=0,had=0;
+  for(const i of r.items||[]){if(!S.catalog[i.id])continue;if(S.trip[i.id]){had++;continue}ch["trip."+i.id]={qty:+i.qty||1,unit:i.unit||"",got:false};n++}
+  $("#vsheet").hidden=true;
+  view="pick";try{localStorage.setItem("v",view)}catch(e){}
+  apply(ch);
+  toast("Added "+n+" item"+(n===1?"":"s")+" from "+r.name+(had?" ("+had+" already on your list)":""));
+}
+function viewRecipe(id){
+  const r=S.recipes[id];if(!r)return;
+  const ing=(r.items||[]).filter(i=>S.catalog[i.id]);
+  $("#vbody").innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2><div><b class="lab">Ingredients</b><ul>`+(ing.map(i=>`<li><span class="txt">${esc(S.catalog[i.id].name)}</span><span class="def">${fmt(i.qty,i.unit)}</span></li>`).join("")||`<li><span class="txt">None yet</span></li>`)+`</ul></div>`+(r.steps?`<div><b class="lab">Cooking instructions</b><div class="steps">${esc(r.steps)}</div></div>`:"")+`<div class="acts"><button class="btn" data-ra="add" data-id="${id}">Add to pick list</button><button class="btn alt" data-ra="edit" data-id="${id}">Edit</button><button class="btn alt" data-ra="close">Close</button></div>`;
+  $("#vsheet").hidden=false;
+}
+$("#vsheet").onclick=e=>{
+  const b=e.target.closest("[data-ra]");
+  if(e.target.id==="vsheet"||(b&&b.dataset.ra==="close")){$("#vsheet").hidden=true;return}
+  if(!b)return;
+  if(b.dataset.ra==="add")addRecipe(b.dataset.id);
+  else if(b.dataset.ra==="edit"){$("#vsheet").hidden=true;openRecipe(b.dataset.id)}
+};
+function openRecipe(id){
+  const r=id?S.recipes[id]:null;
+  rd={id:id||null,items:((r&&r.items)||[]).filter(i=>S.catalog[i.id]).map(i=>({...i}))};
+  $("#rh").textContent=id?"Edit recipe":"New recipe";
+  $("#rname").value=r?r.name:"";$("#rs").value=r?r.steps||"":"";$("#rq").value="";
+  $("#rdel").hidden=!id;
+  drawIng();drawRes();$("#rsheet").hidden=false;if(!id)$("#rname").focus();
+}
+function drawIng(){
+  $("#ring").innerHTML=rd.items.length?rd.items.map(i=>{const c=S.catalog[i.id];return `<div class="ri"><span class="nm">${esc(c.name)}<small>${esc(key(c))} · ${esc(ais(c))}</small></span><span class="step"><button type="button" data-ra="dec" data-id="${i.id}" aria-label="Less">−</button><b>${fmt(i.qty,i.unit)}</b><button type="button" data-ra="inc" data-id="${i.id}" aria-label="More">+</button></span><button type="button" class="ed" data-ra="del" data-id="${i.id}" aria-label="Remove ${esc(c.name)}">×</button></div>`}).join(""):`<div style="padding:6px 0;color:var(--mute)">No ingredients yet. Search below to add some.</div>`;
+}
+function drawRes(){
+  const q=$("#rq").value.trim().toLowerCase(),have=new Set(rd.items.map(i=>i.id));
+  const m=items().filter(i=>!have.has(i.id)&&(!q||i.name.toLowerCase().includes(q))).sort((a,b)=>nat(a.name,b.name)||sOrd(key(a),key(b))).slice(0,40);
+  $("#rres").innerHTML=m.length?m.map(i=>`<button type="button" data-ra="add" data-id="${i.id}">${esc(i.name)}<small>${esc(key(i))} · ${esc(ais(i))}</small></button>`).join(""):`<div style="padding:10px 12px;color:var(--mute)">No matching items. Use New item… to create one.</div>`;
+}
+$("#rq").oninput=()=>{if(rd)drawRes()};
+$("#rsheet").onclick=e=>{
+  const b=e.target.closest("[data-ra]");if(!b||!rd)return;
+  const id=b.dataset.id,a=b.dataset.ra,it=rd.items.find(i=>i.id===id);
+  if(a==="add"){const c=S.catalog[id];if(!c)return;rd.items.push({id,qty:c.qty,unit:c.unit||""});$("#rq").value=""}
+  else if(a==="del")rd.items=rd.items.filter(i=>i.id!==id);
+  else if(it){const n=+((+it.qty||0)+(a==="inc"?1:-1)*step(it.unit)).toFixed(2);if(n>0)it.qty=n}
+  drawIng();drawRes();
+};
+$("#rnew").onclick=()=>openSheet(null,true);
+$("#rcx").onclick=()=>{$("#rsheet").hidden=true;rd=null};
+$("#rdel").onclick=()=>{if(rd&&rd.id&&confirm("Delete "+S.recipes[rd.id].name+"?")){apply({["recipes."+rd.id]:undefined});$("#rsheet").hidden=true;rd=null}};
+$("#rsave").onclick=()=>{
+  const name=$("#rname").value.trim();if(!name){$("#rname").focus();return}
+  const id=rd.id||"r"+Math.random().toString(36).slice(2,9);
+  apply({["recipes."+id]:{name,items:rd.items.map(i=>({id:i.id,qty:+i.qty||1,unit:i.unit||""})),steps:$("#rs").value.trim()}});
+  $("#rsheet").hidden=true;rd=null;toast("Recipe saved");
+};
 function printHtml(){
   const rows=Object.entries(S.trip).filter(([id,t])=>S.catalog[id]&&!t.got).map(([id,t])=>({id,...S.catalog[id],...t}));
   const d=new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
@@ -233,11 +325,11 @@ function printHtml(){
 }
 function render(){
   const foc=document.activeElement&&document.activeElement.id==="q";
-  $("#ttl").textContent=view==="pick"?"Pick items":"Shopping";
+  $("#ttl").textContent={pick:"Pick items",shop:"Shopping",rec:"Recipes"}[view]||"Groceries";
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
   $("#badge").textContent=Object.entries(S.trip).filter(([id,t])=>S.catalog[id]&&!t.got).length||"";
   const s=$("#sync");s.className="sync "+status;s.textContent=LABEL[status];
-  $("#main").innerHTML=view==="pick"?pickHtml():shopHtml();
+  $("#main").innerHTML=view==="pick"?pickHtml():view==="rec"?recHtml():shopHtml();
   $("#print").innerHTML=printHtml();
   if(foc){const e=$("#q");e.focus();e.setSelectionRange(e.value.length,e.value.length)}
 }
@@ -253,6 +345,9 @@ $("#main").addEventListener("click",e=>{
   else if(a==="got")apply({["trip."+id]:{...t,got:!t.got}});
   else if(a==="flt"){flt=b.dataset.v;render()}
   else if(a==="shopst"){shopStore=b.dataset.v;render()}
+  else if(a==="rnew")openRecipe();
+  else if(a==="rview")viewRecipe(id);
+  else if(a==="radd")addRecipe(id);
   else if(a==="note"){if(!t)return;const nn=prompt("Note for "+c.name,t.note||"");if(nn===null)return;apply({["trip."+id]:{...t,note:nn.trim()}})}
   else if(a==="sdone"){const k=b.dataset.k;apply({["sdone."+k]:S.sdone[k]?undefined:true})}
   else if(a==="tg"){const k=b.dataset.k;closed.has(k)?closed.delete(k):closed.add(k);saveClosed();render()}
@@ -295,8 +390,8 @@ function fillSecs(keep){
   fillSel($("#ai"),st===NEW?[]:Object.values(S.catalog).filter(c=>key(c)===st).map(ais),keep);
   syncNew();
 }
-function openSheet(id){
-  editing=id||null;
+function openSheet(id,fr){
+  inRecipe=!!fr;editing=id||null;
   const c=id?S.catalog[id]:{name:"",qty:1,unit:""};
   $("#sh").textContent=id?"Edit item":"New item";
   $("#nm").value=c.name;$("#qt").value=c.qty??"";$("#un").value=c.unit||"";$("#stn").value="";$("#ain").value="";
@@ -305,7 +400,7 @@ function openSheet(id){
   $("#dl").hidden=!id;$("#more").hidden=!!id;
   $("#sheet").hidden=false;if(!id)$("#nm").focus();
 }
-const closeSheet=()=>{$("#sheet").hidden=true;editing=null};
+const closeSheet=()=>{$("#sheet").hidden=true;editing=null;inRecipe=false};
 $("#st").onchange=()=>{fillSecs();if($("#st").value===NEW)$("#stn").focus()};
 $("#ai").onchange=()=>{syncNew();if($("#ai").value===NEW)$("#ain").focus()};
 $("#more").onclick=()=>{more=true};
@@ -320,7 +415,7 @@ $("#f").onsubmit=e=>{
   const id=editing||Math.random().toString(36).slice(2,10);
   const it={name,store:canon("store",store),aisle:canon("aisle",aisle),qty:parseFloat($("#qt").value)||1,unit:$("#un").value.trim()};
   lastS=it.store;lastA=it.aisle;
-  apply({["catalog."+id]:it});
+  apply({["catalog."+id]:it});if(inRecipe&&rd&&!editing){rd.items.push({id,qty:it.qty,unit:it.unit||""});drawIng();drawRes()}
   if(more&&!editing){$("#nm").value="";$("#stn").value="";$("#ain").value="";fillSel($("#st"),Object.values(S.catalog).map(c=>c.store),it.store,sOrd);fillSecs(it.aisle);$("#nm").focus()}else closeSheet();
   more=false;
 };
@@ -353,7 +448,7 @@ async function initSync(){
     status="offline";
     ref.onSnapshot({includeMetadataChanges:true},snap=>{
       const d=snap.data()||{};
-      S={catalog:d.catalog||{},trip:d.trip||{},sdone:d.sdone||{}};cache();
+      S={catalog:d.catalog||{},trip:d.trip||{},sdone:d.sdone||{},recipes:d.recipes||{}};cache();
       const done=d.seedv??(d.seeded?1:0);
       if(!snap.metadata.fromCache&&window.SEED&&!tried&&done<seedTop()){tried=true;ref.update({seedv:seedTop()}).catch(fail);apply(seedItems(done))}
       status=lastErr?"error":snap.metadata.hasPendingWrites?"saving":snap.metadata.fromCache?"offline":"synced";
