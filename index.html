@@ -71,6 +71,9 @@ h3.sec{display:flex;align-items:center;justify-content:space-between}
 .tg small{color:var(--mute);font-weight:400;font-size:13px;margin-left:4px}
 ul[hidden]{display:none}
 textarea{resize:vertical}
+.rc h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.rc.sel{border-color:var(--green);background:var(--tint)}
+.mk{border:0;border-radius:999px;background:var(--sticker);color:var(--onst);font:inherit;font-size:13px;font-weight:700;padding:4px 10px}
 .step .qin{width:54px;min-width:0;text-align:center;padding:6px 2px;font-size:16px;border-radius:10px}
 .step .un{color:var(--mute);font-size:13px;margin:0 4px 0 3px}
 .lab{font-size:14px;color:var(--mute)}
@@ -151,15 +154,15 @@ body>*:not(#print){display:none!important}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"});
-const VER=20;let _ord;
+const VER=21;let _ord;
 const sOrd=(a,b)=>{const o=_ord||(_ord=(window.STORE_ORDER||[...new Set((window.SEED||[]).flatMap(t=>t.items.map(x=>x[0])))]).map(x=>x.toLowerCase())),i=o.indexOf(a.toLowerCase()),j=o.indexOf(b.toLowerCase());return(i<0?1e9:i)-(j<0?1e9:j)||nat(a,b)};
 const STEP={g:50,ml:50,kg:.5,L:.5,l:.5,lb:.5},step=u=>STEP[u]??1;
 const num=q=>{q=parseFloat(q);return isNaN(q)?"":+q.toFixed(2)};
 const fmt=(q,u)=>[num(q),u].filter(x=>x!=="").join(" ");
 const key=i=>i.store||"No store",ais=i=>i.aisle||"Other";
 const LABEL={local:"Not synced",saving:"Saving…",offline:"Offline",synced:"Synced",error:"Sync error"};
-let lastErr="",tried=false,S={catalog:{},trip:{},sdone:{},recipes:{}},view=localStorage.getItem("v")||"pick",flt="",shopStore="",q="",editing=null,more=false,ref=null,status="local",lastS="",lastA="";
-try{const c=JSON.parse(localStorage.getItem("g2"));if(c)S={catalog:c.catalog||{},trip:c.trip||{},sdone:c.sdone||{},recipes:c.recipes||{}}}catch(e){}
+let lastErr="",tried=false,S={catalog:{},trip:{},sdone:{},recipes:{},rsel:{}},view=localStorage.getItem("v")||"pick",flt="",shopStore="",q="",editing=null,more=false,ref=null,status="local",lastS="",lastA="";
+try{const c=JSON.parse(localStorage.getItem("g2"));if(c)S={catalog:c.catalog||{},trip:c.trip||{},sdone:c.sdone||{},recipes:c.recipes||{},rsel:c.rsel||{}}}catch(e){}
 const cache=()=>{try{localStorage.setItem("g2",JSON.stringify(S))}catch(e){}};
 const items=()=>Object.entries(S.catalog).map(([id,c])=>({id,...c}));
 let _si;
@@ -240,7 +243,7 @@ function resetFromSeed(){
   for(const[id,t]of Object.entries(S.trip)){const c=S.catalog[id],nid=c&&nk.get((key(c)+"|"+c.name).toLowerCase().trim());if(nid)trip[nid]=t}
   const recipes={};
   for(const[rid,r]of Object.entries(S.recipes||{}))recipes[rid]={...r,items:(r.items||[]).map(i=>{const c=S.catalog[i.id],nid=c&&nk.get((key(c)+"|"+c.name).toLowerCase().trim());return nid?{...i,id:nid}:null}).filter(Boolean)};
-  S={catalog:cat,trip,sdone:S.sdone||{},recipes};cache();render();
+  S={catalog:cat,trip,sdone:S.sdone||{},recipes,rsel:S.rsel||{}};cache();render();
   try{localStorage.setItem("seedv",seedTop())}catch(e){}
   if(ref)ref.update({catalog:cat,trip,recipes,seedv:seedTop()}).catch(fail);
 }
@@ -256,7 +259,7 @@ function recHtml(){
   const rs=Object.entries(S.recipes).map(([id,r])=>({id,...r})).sort((a,b)=>nat(a.name,b.name));
   const h=`<div class="tools"><button class="btn" data-act="rnew" style="flex:1">New recipe</button></div>`;
   if(!rs.length)return h+`<div class="empty">No recipes yet.<br>Tap New recipe to save your first one.</div>`;
-  return h+rs.map(r=>{const n=(r.items||[]).filter(i=>S.catalog[i.id]).length;return `<div class="rc"><h2>${esc(r.name)}</h2><div class="m">${n} ingredient${n===1?"":"s"}${r.steps?" · has instructions":""}</div><div class="acts"><button class="btn" data-act="radd" data-id="${r.id}">Add to pick list</button><button class="btn alt" data-act="rview" data-id="${r.id}">View</button></div></div>`}).join("");
+  return h+rs.map(r=>{const n=(r.items||[]).filter(i=>S.catalog[i.id]).length;return `<div class="rc${S.rsel[r.id]?" sel":""}"><h2>${esc(r.name)}${S.rsel[r.id]?`<button class="mk" data-act="runmark" data-id="${r.id}" aria-label="Clear marker for ${esc(r.name)}">✓ On pick list${S.rsel[r.id]>1?" ×"+S.rsel[r.id]:""}</button>`:""}</h2><div class="m">${n} ingredient${n===1?"":"s"}${r.steps?" · has instructions":""}</div><div class="acts"><button class="btn" data-act="radd" data-id="${r.id}">Add to pick list</button><button class="btn alt" data-act="rview" data-id="${r.id}">View</button></div></div>`}).join("");
 }
 const FAM={g:["w",1],kg:["w",1000],ml:["v",1],l:["v",1000]};
 function addQty(t,i){
@@ -277,6 +280,7 @@ function addRecipe(id){
     if(q===null){sk++;continue}
     ch["trip."+i.id]={...t,qty:q,got:false};up++;
   }
+  if(n+up)ch["rsel."+id]=(S.rsel[id]||0)+1;
   $("#vsheet").hidden=true;
   view="pick";try{localStorage.setItem("v",view)}catch(e){}
   apply(ch);
@@ -286,7 +290,7 @@ function addRecipe(id){
 function viewRecipe(id){
   const r=S.recipes[id];if(!r)return;
   const ing=(r.items||[]).filter(i=>S.catalog[i.id]);
-  $("#vbody").innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2><div><b class="lab">Ingredients</b><ul>`+(ing.map(i=>`<li><span class="txt">${esc(S.catalog[i.id].name)}</span><span class="def">${fmt(i.qty,i.unit)}</span></li>`).join("")||`<li><span class="txt">None yet</span></li>`)+`</ul></div>`+(r.steps?`<div><b class="lab">Cooking instructions</b><div class="steps">${esc(r.steps)}</div></div>`:"")+`<div class="acts"><button class="btn" data-ra="add" data-id="${id}">Add to pick list</button><button class="btn alt" data-ra="edit" data-id="${id}">Edit</button><button class="btn alt" data-ra="close">Close</button></div>`;
+  $("#vbody").innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2>${S.rsel[id]?`<div class="lab">✓ On your pick list${S.rsel[id]>1?" (added "+S.rsel[id]+" times)":""}</div>`:""}<div><b class="lab">Ingredients</b><ul>`+(ing.map(i=>`<li><span class="txt">${esc(S.catalog[i.id].name)}</span><span class="def">${fmt(i.qty,i.unit)}</span></li>`).join("")||`<li><span class="txt">None yet</span></li>`)+`</ul></div>`+(r.steps?`<div><b class="lab">Cooking instructions</b><div class="steps">${esc(r.steps)}</div></div>`:"")+`<div class="acts"><button class="btn" data-ra="add" data-id="${id}">Add to pick list</button><button class="btn alt" data-ra="edit" data-id="${id}">Edit</button><button class="btn alt" data-ra="close">Close</button></div>`;
   $("#vsheet").hidden=false;
 }
 $("#vsheet").onclick=e=>{
@@ -330,7 +334,7 @@ $("#rsheet").onclick=e=>{
 };
 $("#rnew").onclick=()=>openSheet(null,true);
 $("#rcx").onclick=()=>{$("#rsheet").hidden=true;rd=null};
-$("#rdel").onclick=()=>{if(rd&&rd.id&&confirm("Delete "+S.recipes[rd.id].name+"?")){apply({["recipes."+rd.id]:undefined});$("#rsheet").hidden=true;rd=null}};
+$("#rdel").onclick=()=>{if(rd&&rd.id&&confirm("Delete "+S.recipes[rd.id].name+"?")){apply({["recipes."+rd.id]:undefined,["rsel."+rd.id]:undefined});$("#rsheet").hidden=true;rd=null}};
 $("#rsave").onclick=()=>{
   const name=$("#rname").value.trim();if(!name){$("#rname").focus();return}
   const id=rd.id||"r"+Math.random().toString(36).slice(2,9);
@@ -377,6 +381,7 @@ $("#main").addEventListener("click",e=>{
   else if(a==="got")apply({["trip."+id]:{...t,got:!t.got}});
   else if(a==="flt"){flt=b.dataset.v;render()}
   else if(a==="shopst"){shopStore=b.dataset.v;render()}
+  else if(a==="runmark")apply({["rsel."+id]:undefined});
   else if(a==="rnew")openRecipe();
   else if(a==="rview")viewRecipe(id);
   else if(a==="radd")addRecipe(id);
@@ -401,7 +406,7 @@ $("#main").addEventListener("click",e=>{
     apply(ch);
   }
   else if(a==="clrgot"){const ch={};for(const[i,x]of Object.entries(S.trip))if(x.got&&S.catalog[i]&&key(S.catalog[i])===shopStore)ch["trip."+i]=undefined;apply(ch)}
-  else if(a==="clrall"&&confirm("Clear the whole trip list?")){const ch={};for(const i in S.trip)ch["trip."+i]=undefined;for(const k in S.sdone)ch["sdone."+k]=undefined;apply(ch)}
+  else if(a==="clrall"&&confirm("Clear the whole trip list?")){const ch={};for(const i in S.trip)ch["trip."+i]=undefined;for(const k in S.sdone)ch["sdone."+k]=undefined;for(const k in S.rsel)ch["rsel."+k]=undefined;apply(ch)}
 });
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b){view=b.dataset.v;try{localStorage.setItem("v",view)}catch(x){}render();scrollTo(0,0)}};
 $("#sync").onclick=()=>{
@@ -480,7 +485,7 @@ async function initSync(){
     status="offline";
     ref.onSnapshot({includeMetadataChanges:true},snap=>{
       const d=snap.data()||{};
-      S={catalog:d.catalog||{},trip:d.trip||{},sdone:d.sdone||{},recipes:d.recipes||{}};cache();
+      S={catalog:d.catalog||{},trip:d.trip||{},sdone:d.sdone||{},recipes:d.recipes||{},rsel:d.rsel||{}};cache();
       const done=d.seedv??(d.seeded?1:0);
       if(!snap.metadata.fromCache&&window.SEED&&!tried&&done<seedTop()){tried=true;ref.update({seedv:seedTop()}).catch(fail);apply(seedItems(done))}
       status=lastErr?"error":snap.metadata.hasPendingWrites?"saving":snap.metadata.fromCache?"offline":"synced";
