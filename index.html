@@ -173,7 +173,7 @@ body>*:not(#print){display:none!important}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"});
-const VER=25;let _ord;
+const VER=26;let _ord;
 const sOrd=(a,b)=>{const o=_ord||(_ord=(window.STORE_ORDER||[...new Set((window.SEED||[]).flatMap(t=>t.items.map(x=>x[0])))]).map(x=>x.toLowerCase())),i=o.indexOf(a.toLowerCase()),j=o.indexOf(b.toLowerCase());return(i<0?1e9:i)-(j<0?1e9:j)||nat(a,b)};
 const STEP={g:50,ml:50,kg:.5,L:.5,l:.5,lb:.5},step=u=>STEP[u]??1;
 const num=q=>{q=parseFloat(q);return isNaN(q)?"":+q.toFixed(2)};
@@ -272,13 +272,18 @@ function seedText(){
     rows.push(JSON.stringify([s,a,g[s][a].sort(oCmp).map(i=>(+i.qty===1&&!i.unit)?i.name:[i.name,+i.qty,i.unit||""])]));
   return "// Starter catalog (copied from the app). Loaded once into a brand new list.\nwindow.SEED=[\n{v:1,items:[\n"+rows.join(",\n")+"\n]}\n];\n";
 }
-let rd=null,inRecipe=false;
+let rd=null,inRecipe=false,rsq="";
 function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},3500)}
 function recHtml(){
-  const rs=Object.entries(S.recipes).map(([id,r])=>({id,...r})).sort((a,b)=>nat(a.name,b.name));
+  const all=Object.entries(S.recipes).map(([id,r])=>({id,...r})).sort((a,b)=>nat(a.name,b.name));
+  const words=rsq.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay=r=>(r.name+" "+(r.items||[]).map(i=>S.catalog[i.id]?S.catalog[i.id].name:"").join(" ")).toLowerCase();
+  const rs=words.length?all.filter(r=>{const t=hay(r);return words.every(w=>t.includes(w))}):all;
   const h=`<div class="tools"><button class="btn" data-act="rnew" style="flex:1">New recipe</button><button class="btn alt" data-act="rpaste" style="flex:1">Paste recipe</button></div>`;
-  if(!rs.length)return h+`<div class="empty">No recipes yet.<br>Tap New recipe to save your first one.</div>`;
-  return h+rs.map(r=>{const n=(r.items||[]).filter(i=>S.catalog[i.id]).length;return `<div class="rc${S.rsel[r.id]?" sel":""}"><h2>${esc(r.name)}${S.rsel[r.id]?`<button class="mk" data-act="runmark" data-id="${r.id}" aria-label="Clear marker for ${esc(r.name)}">✓ On pick list${S.rsel[r.id]>1?" ×"+S.rsel[r.id]:""}</button>`:""}</h2><div class="m">${n} ingredient${n===1?"":"s"}${r.steps?" · has instructions":""}</div><div class="acts"><button class="btn" data-act="radd" data-id="${r.id}">Add to pick list</button><button class="btn alt" data-act="rview" data-id="${r.id}">View</button></div></div>`}).join("");
+  if(!all.length)return h+`<div class="empty">No recipes yet.<br>Tap New recipe to save your first one.</div>`;
+  const sb=`<div class="tools" style="margin-top:10px"><input id="rsearch" type="search" placeholder="Search recipes or ingredients" value="${esc(rsq)}"></div>`;
+  if(!rs.length)return h+sb+`<div class="empty">No recipes match "${esc(rsq)}".</div>`;
+  return h+sb+rs.map(r=>{const n=(r.items||[]).filter(i=>S.catalog[i.id]).length,mi=words.length?(r.items||[]).map(i=>S.catalog[i.id]&&S.catalog[i.id].name).filter(x=>x&&words.some(w=>x.toLowerCase().includes(w))):[];return `<div class="rc${S.rsel[r.id]?" sel":""}"><h2>${esc(r.name)}${S.rsel[r.id]?`<button class="mk" data-act="runmark" data-id="${r.id}" aria-label="Clear marker for ${esc(r.name)}">✓ On pick list${S.rsel[r.id]>1?" ×"+S.rsel[r.id]:""}</button>`:""}</h2><div class="m">${n} ingredient${n===1?"":"s"}${r.steps?" · has instructions":""}</div>${mi.length?`<div class="m">Has: ${esc(mi.join(", "))}</div>`:""}<div class="acts"><button class="btn" data-act="radd" data-id="${r.id}">Add to pick list</button><button class="btn alt" data-act="rview" data-id="${r.id}">View</button></div></div>`}).join("");
 }
 const FAM={g:["w",1],kg:["w",1000],ml:["v",1],l:["v",1000]};
 function addQty(t,i){
@@ -448,17 +453,17 @@ function printHtml(){
   return out;
 }
 function render(){
-  const foc=document.activeElement&&document.activeElement.id==="q";
+  const fid=document.activeElement&&["q","rsearch"].includes(document.activeElement.id)?document.activeElement.id:null;
   $("#ttl").textContent={pick:"Pick items",shop:"Shopping",rec:"Recipes"}[view]||"Groceries";
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
   $("#badge").textContent=Object.entries(S.trip).filter(([id,t])=>S.catalog[id]&&!t.got).length||"";
   const s=$("#sync");s.className="sync "+status;s.textContent=LABEL[status];
   $("#main").innerHTML=view==="pick"?pickHtml():view==="rec"?recHtml():shopHtml();
   $("#print").innerHTML=printHtml();
-  if(foc){const e=$("#q");e.focus();e.setSelectionRange(e.value.length,e.value.length)}
+  if(fid){const e=$("#"+fid);e.focus();e.setSelectionRange(e.value.length,e.value.length)}
 }
 
-$("#main").addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;render()}});
+$("#main").addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;render()}else if(e.target.id==="rsearch"){rsq=e.target.value;render()}});
 $("#main").addEventListener("change",e=>{
   const el=e.target;if(!el.classList.contains("qin"))return;
   const t=S.trip[el.dataset.id],n=parseFloat(String(el.value).replace(",","."));
