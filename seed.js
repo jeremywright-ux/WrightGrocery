@@ -1,10 +1,10 @@
 // Starter catalog (copied from the app). Loaded once into a brand new list.
-window.SEED =[
-  { v:1, items:[
+window.SEED=[
+{v:1,items:[
 ["Costco","1a. (b) Bakery",["Croissant","Mini Ciabatta","Triangle Buns","Naan","Seed Bread","Bagels"]],
 ["Costco","1b. Produce",["Cucumber","Potatoes","Fruit","Onions","Peppers","Arugula","Bagged Salad","Broccoli","Cauliflower","Snap Peas","Spinach","Green Beans","Cherry Tomatoes"]],
-["Costco","2a. Meat & Deli",["Chicken Thighs","Ground Beef","Ground Turkey","Pork Chops","Pork Loin","Pork Shoulder","Beef Cut","Salmon","Ham","Prosciutto","Provolone",["Chicken Breast",1,"pack"]]],
-["Costco","2b. Deli Cooler",["Pesto","Guacamole","Gyoza", "Spring Rolls","Kimchi"]],
+["Costco","2a. Meat & Deli",["Chicken Thighs","Ground Beef","Ground Turkey","Pork Chops","Pork Loin","Pork Shoulder","Beef Cut","Salmon","Ham","Prosciutto","Provolone",["Chicken Breast",1,"pack"],"Chicken Thighs - Bone In"]],
+["Costco","2b. Deli Cooler",["Pesto","Guacamole","Gyoza","Spring Rolls","Kimchi"]],
 ["Costco","3. Dairy",["Butter","Cream 10%","Milk","Protein Milk"]],
 ["Costco","4. Supplies",["Toilet Paper","Paper Towel","Kitchen Bags","Blue Bags","Clear Bags - Large","Dishwasher Tabs","Bathroom Cleaner","Toilet Cleaner"]],
 ["Costco","5. Drinks",["Pop","Blue Monkey","Bubbly"]],
@@ -15,21 +15,21 @@ window.SEED =[
 ["Costco","9. Personal",["Shampoo","Conditioner","Body Wash","Bar Soap","Toothpaste","Vitamins","Allergy Medication","Advil","Wipes"]],
 ["Costco","10. Pet",["Beef Treats","Denta-Bones","Liver Treats","Salmon Treats"]],
 ["Superstore","1. Personal",["Deodorant","Loofah","Makeup","Allergy Medication","Medicine","Tampons","Pads","Razor Blades - Jess","Curl Cream","Melatonin","Toothbrush Heads"]],
-["Superstore","2. a) Produce",["Fruit","Peppers","Mushrooms","Head Lettuce","Jalapeño","Lemons","Limes","Bananas","Broccoli","Celery","Green Onion","Red Leaf Lettuce","Green Leaf Lettuce","Leek","Parsnip","Cauliflower","Fennel","Mint - fresh","Thyme - fresh","Cilantro","Chives - fresh","Parsley - fresh","Cubano Chile pepper"]],
+["Superstore","2. a) Produce",["Fruit","Peppers","Mushrooms","Head Lettuce","Jalapeño","Lemons","Limes","Bananas","Broccoli","Celery","Green Onion","Red Leaf Lettuce","Green Leaf Lettuce","Leek","Parsnip","Cauliflower","Fennel","Mint - fresh","Thyme - fresh","Cilantro","Chives - fresh","Parsley - fresh","Cubano Chile pepper","Brussel Sprouts"]],
 ["Superstore","2. b) Produce",["Carrots","Cucumber","Basil - fresh","Tomato - cherry","Tomato - regular","Garlic","Onion - Red","Onion - White","Onion - Yellow","Shallots","Snap Peas","Spinach","Arugula","Rene's Caesar Dressing","Coleslaw","Romaine (3 pack)"]],
 ["Superstore","3. Supplies",["White Out","Compost Bags","Garbage Bags - Bathroom","Laundry Pods","Light Bulbs","Oxi-Clean","Dish Soap (Dawn Ultra)","Glass containers","Stain Remover","Ziplock - large","Ziplock - medium"]],
-["Superstore","4. Meat & Deli",["Olives","Boursin Cheese","Salami","Pepperoni - Sticks","Pepperoni - Pizza","Sliced Cheese","Sliced Ham","Deli Cheese","Feta","Ground Beef/Pork","Breakfast Sausage","Hot Dogs","Smokies","Shrimp","Tofu"]],
+["Superstore","4. Meat & Deli",["Olives","Boursin Cheese","Salami","Salami","Pepperoni - Sticks","Pepperoni - Pizza","Sliced Cheese","Sliced Ham","Deli Cheese","Feta","Ground Beef/Pork","Breakfast Sausage","Hot Dogs","Smokies","Shrimp","Tofu","Danish Blue Cheese"]],
 ["Superstore","5. a) Drinks and Treats",["Candy","Wine Gums","Werthers","Super Nibs","Chips","Bubbly","Juice","Popcorn Shaker","Revels","Sparkling Water","Ensure/Protein Drink","Pop"]],
 ["Superstore","5. b) Condiments, Canned goods, Broth, etc",["BBQ Sauce","Mayo","Mustard","Dijon Mustard","Broth - Beef","Broth - Chicken","Broth - Veggie","Chicken Noodle Soup","Cream of Chicken Soup","Mushroom Soup","Tomato Soup","Jalapeños - Jarred","Pickles - dill","Pickles - sweet","Sherry Cooking Wine","Canola Oil","Chickpeas - Canned","White Kidney Beans - Canned","Red Kidney Beans - Canned","Black Beans - Canned","Split Red Lentils","Black Beans - Dried","Vinegar - Balsamic","Vinegar - Red Wine","Vinegar - White","Vinegar - White Wine","Baked Beans","Canned Tomatoes - Diced","Canned Tomatoes - Whole","Canned Tomatoes - Crushed","Red Cabbage"]],
-["Superstore","5. c) Asian, Pasta, Mexican, Sauces, Etc.",["Pocky","Sesame Oil","Sesame Seeds","Soy Sauce","Bulgogi Marinade","Rice Vinegar","Chilli Oil/Chilli Crisp","Coconut Milk","Coriander Chutney","Mirin","Kewpie Mayo","Sriracha","Crispy Onion","Tandoori Masala","Garam Masala","Cardamom - Pods","Egg Noodles","Fajita Spice","Noodle - Fusilli","Noodles - Bowties","Noodles - Fettuccini","Noodles - Linguine","Noodles - Penne","Noodles - Spaghetti","Noodles - Shells","Noodles - Macaroni","Gnocchi","Pasta Sauce","Rice (brown basmati)","Rice (white jasmine)","Strained Tomatoes","Tomato Paste","Cremas","Green Chilies","Taco Shells","Salsa","Salsa Verde","Queso","Uncle Ben’s Rice","Ginger (Pickled)"]],
-["Superstore","5. d) Baking, Snacks, Breakfast",["WW Flour","AP Flour","Apple Sauce","Canned Pumpkin","Kashi Bars","Red Berry","All Bran","Earl Grey","Chai","Orange Pekoe","Flax Meal","Nuts","Sugar Cubes","Flour - Bread AP","Goldfish","Pine Nuts","Pineapple Tidbits","Rice Krispies"]],
-["Superstore","5. e) Spices",["5 Spice","Allspice","Basil - Dried","Chili Powder","Cumin - ground","Cumin - Seed","Curry Powder","Garlic Powder","Onion Powder","Coriander - Ground","Coriander - Seed","Ground Ginger","Cardamom - Ground","Mint - Dried","Oregano - Dried","Paprika - Regular","Paprika - Smoked","Thyme - Dried","Tarragon","Bay Leaf","Red Pepper Flakes","Parsely - Dried"]],
+["Superstore","5. c) Asian, Pasta, Mexican, Sauces, Etc.",["Pocky","Sesame Oil","Sesame Seeds","Soy Sauce","Bulgogi Marinade","Rice Vinegar","Chilli Oil/Chilli Crisp","Coconut Milk","Coriander Chutney","Mirin","Kewpie Mayo","Sriracha","Crispy Onion","Tandoori Masala","Garam Masala","Cardamom - Pods","Egg Noodles","Fajita Spice","Noodle - Fusilli","Noodles - Bowties","Noodles - Fettuccini","Noodles - Linguine","Noodles - Penne","Noodles - Spaghetti","Noodles - Shells","Noodles - Macaroni","Gnocchi","Pasta Sauce","Rice (brown basmati)","Rice (white jasmine)","Strained Tomatoes","Tomato Paste","Cremas","Green Chilies","Taco Shells","Salsa","Salsa Verde","Queso","Uncle Ben’s Rice","Ginger (Pickled)","Alfredo Sauce","San Marzano Whole Tomatoes"]],
+["Superstore","5. d) Baking, Snacks, Breakfast",["WW Flour","AP Flour","Apple Sauce","Canned Pumpkin","Kashi Bars","Red Berry","All Bran","Earl Grey","Chai","Orange Pekoe","Flax Meal","Nuts","Sugar Cubes","Flour - Bread AP","Goldfish","Pine Nuts","Pineapple Tidbits","Rice Krispies","Dates","Walnuts"]],
+["Superstore","5. e) Spices",["5 Spice","Allspice","Basil - Dried","Chili Powder","Cumin - ground","Cumin - Seed","Curry Powder","Garlic Powder","Onion Powder","Coriander - Ground","Coriander - Seed","Ground Ginger","Cardamom - Ground","Mint - Dried","Oregano - Dried","Paprika - Regular","Paprika - Smoked","Thyme - Dried","Tarragon","Bay Leaf","Red Pepper Flakes","Parsely - Dried","Celery Seed"]],
 ["Superstore","6. Frozen",["Hash Brown Patties","Shredded Hash Browns","Tater Tots","Fish Sticks","Frozen Peas","Frozen Corn","Frozen Mango","Frozen Pineapple","Frozen Strawberries","Ice Cream","Ice Cream Sandwiches","Popsicles","Perogies","Pie Crust (large)","Frozen Veggies","Popcorn Chicken","Edamame"]],
 ["Superstore","7. Dairy & Cheese",["Buttermilk","Orange Juice","Whipping Cream","Black Diamond Cheese Strings","Shredded Cheese - Mozza","Shredded Cheese - Nacho/Mix","Cream Cheese Spread","Flavoured Yogurt","Plain Yogurt","Cottage Cheese","Margarine","Sour Cream (250 mL)","Sour Cream (500 mL)","Milk 2L","Cream 10%"]],
 ["Superstore","8. Bakery",["French Bread","Naan","Wraps","Sourdough - Sliced","WW Bread","Dinner Buns","HD Buns","Bagels","English Muffins","Grilled Cheese Loaf","Hamburger Buns","Pulled Pork/Beef Buns","Large Pita"]],
 ["Italian Centre","1. Deli",["Parm","Olives","Deli Meat","Provolone","Burrata","Mozzarella - Fresh","Pancetta Chunk"]],
 ["Italian Centre","Pantry",["Licorice","Candy","Mint dried","Parsnips","San Marzano Tomatoes"]],
 ["Stawnichy's","1. Any",["Cabbage Rolls - Sweet","Cabbage Rolls - Sour","Garlic Sausage","Licorice","Candy","Pickled Beets"]],
-["Other","1. Items",["Amazon Hair Powder","Beer","Red Wine","Amazon glass containers","Ikea Mustard","Ikea Veggie Dogs"]]
+["Other","1. Items",["Amazon Hair Powder","Beer","Red Wine","Amazon glass containers","Ikea Mustard","Ikea Veggie Dogs","Nduja Salami"]]
 ]}
 ];
