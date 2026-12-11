@@ -8,7 +8,7 @@ window.SEED=[
 ["Costco","3. Dairy & Cheese",["Butter","Cream 10%","Milk","Protein Milk"]],
 ["Costco","4. Supplies",["Toilet Paper","Paper Towel","Kitchen Bags","Blue Bags","Clear Bags - Large","Dishwasher Tabs","Bathroom Cleaner","Toilet Cleaner"]],
 ["Costco","5. Drinks",["Pop","Blue Monkey","Bubbly"]],
-['Costco","6a. Pantry",["Raisin Bran","Cheerios","All Bran"]],
+["Costco","6a. Pantry",["Raisin Bran","Cheerios","All Bran"]],
 ["Costco","6b. Pantry",["Olive Oil","Almond Milk","Lemon Juice","Chia","Jam","Cheeze Whiz","Ketchup","Syrup","Panko","Croutons","Sea Salt - Coarse","Sea Salt - Fine","Pepper","Garlic Bread Mix","Chips","Nachos","Chicago Mix","Pretzels","Gogo Squeeze","Mandarins","Goldfish","Annies Macaroni","Rice Crackers","Rice Krispies"]],
 ["Costco","7. Frozen/Cooler",["Bacon","Cheddar","Cheese Slice","Corn Dogs","Eggs","Fries","Ready Crisp Bacon","Grated Cheese - Nacho","Grated Cheese - Mozzarella","Frozen Fruit"]],
 ["Costco","8. Lunch Treats",["Cookies","Fig Bars","Fruit Leather","Gummies","Made Good Bars","Popcorn"]],
