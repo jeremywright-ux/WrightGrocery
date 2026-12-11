@@ -74,6 +74,8 @@ h3.sec{display:flex;align-items:center;justify-content:space-between}
 .tg small{color:var(--mute);font-weight:400;font-size:13px;margin-left:4px}
 ul[hidden]{display:none}
 textarea{resize:vertical}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;margin-top:8px}
+.po{font-size:14px;color:var(--mute)}
 .rc h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .rc.sel{border-color:var(--green);background:var(--tint)}
 .mk{border:0;border-radius:999px;background:var(--sticker);color:var(--onst);font:inherit;font-size:13px;font-weight:700;padding:4px 10px}
@@ -131,6 +133,20 @@ body>*:not(#print){display:none!important}
 <div id="print"></div>
 <div id="toast" hidden></div>
 <div class="sheet" id="vsheet" hidden><div class="card" id="vbody"></div></div>
+<div class="sheet" id="psheet" hidden><div class="card">
+<h2 style="margin:0">Paste recipe</h2>
+<div id="pstep1" style="display:grid;gap:10px">
+<label>Recipe name<input id="pname" placeholder="e.g. Wedge Salad"></label>
+<label>Ingredients<textarea id="ping" rows="8" placeholder="Paste the ingredient list, one per line"></textarea></label>
+<label>Cooking instructions (optional)<textarea id="psteps" rows="5" placeholder="Paste the method"></textarea></label>
+<div class="acts"><button type="button" class="btn" id="pgo">Review ingredients</button><button type="button" class="btn alt" id="pcx">Cancel</button></div>
+</div>
+<div id="pstep2" hidden>
+<div class="lab">Check each match. Pick a different item to substitute, add it as a new item, or skip it.</div>
+<div id="prows"></div>
+<div class="acts" style="margin-top:10px"><button type="button" class="btn" id="pdone">Continue to recipe</button><button type="button" class="btn alt" id="pback">Back</button><button type="button" class="btn alt" id="pcx2">Cancel</button></div>
+</div>
+</div></div>
 <div class="sheet" id="rsheet" hidden><div class="card">
 <h2 id="rh" style="margin:0"></h2>
 <label>Recipe name<input id="rname" placeholder="e.g. Tacos"></label>
@@ -157,7 +173,7 @@ body>*:not(#print){display:none!important}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"});
-const VER=24;let _ord;
+const VER=25;let _ord;
 const sOrd=(a,b)=>{const o=_ord||(_ord=(window.STORE_ORDER||[...new Set((window.SEED||[]).flatMap(t=>t.items.map(x=>x[0])))]).map(x=>x.toLowerCase())),i=o.indexOf(a.toLowerCase()),j=o.indexOf(b.toLowerCase());return(i<0?1e9:i)-(j<0?1e9:j)||nat(a,b)};
 const STEP={g:50,ml:50,kg:.5,L:.5,l:.5,lb:.5},step=u=>STEP[u]??1;
 const num=q=>{q=parseFloat(q);return isNaN(q)?"":+q.toFixed(2)};
@@ -260,7 +276,7 @@ let rd=null,inRecipe=false;
 function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},3500)}
 function recHtml(){
   const rs=Object.entries(S.recipes).map(([id,r])=>({id,...r})).sort((a,b)=>nat(a.name,b.name));
-  const h=`<div class="tools"><button class="btn" data-act="rnew" style="flex:1">New recipe</button></div>`;
+  const h=`<div class="tools"><button class="btn" data-act="rnew" style="flex:1">New recipe</button><button class="btn alt" data-act="rpaste" style="flex:1">Paste recipe</button></div>`;
   if(!rs.length)return h+`<div class="empty">No recipes yet.<br>Tap New recipe to save your first one.</div>`;
   return h+rs.map(r=>{const n=(r.items||[]).filter(i=>S.catalog[i.id]).length;return `<div class="rc${S.rsel[r.id]?" sel":""}"><h2>${esc(r.name)}${S.rsel[r.id]?`<button class="mk" data-act="runmark" data-id="${r.id}" aria-label="Clear marker for ${esc(r.name)}">✓ On pick list${S.rsel[r.id]>1?" ×"+S.rsel[r.id]:""}</button>`:""}</h2><div class="m">${n} ingredient${n===1?"":"s"}${r.steps?" · has instructions":""}</div><div class="acts"><button class="btn" data-act="radd" data-id="${r.id}">Add to pick list</button><button class="btn alt" data-act="rview" data-id="${r.id}">View</button></div></div>`}).join("");
 }
@@ -292,7 +308,7 @@ function addRecipe(id){
 function viewRecipe(id){
   const r=S.recipes[id];if(!r)return;
   const ing=(r.items||[]).filter(i=>S.catalog[i.id]);
-  $("#vbody").innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2>${S.rsel[id]?`<div class="lab">✓ On your pick list${S.rsel[id]>1?" (added "+S.rsel[id]+" times)":""}</div>`:""}<div><b class="lab">Ingredients</b><ul>`+(ing.map(i=>`<li><span class="txt">${esc(S.catalog[i.id].name)}</span><span class="def">${fmt(i.qty,i.unit)}</span></li>`).join("")||`<li><span class="txt">None yet</span></li>`)+`</ul></div>`+(r.steps?`<div><b class="lab">Cooking instructions</b><div class="steps">${esc(r.steps)}</div></div>`:"")+`<div class="acts"><button class="btn" data-ra="add" data-id="${id}">Add to pick list</button><button class="btn alt" data-ra="edit" data-id="${id}">Edit</button><button class="btn alt" data-ra="close">Close</button></div>`;
+  $("#vbody").innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2>${S.rsel[id]?`<div class="lab">✓ On your pick list${S.rsel[id]>1?" (added "+S.rsel[id]+" times)":""}</div>`:""}<div><b class="lab">Ingredients</b><ul>`+(ing.map(i=>`<li><span class="txt">${esc(S.catalog[i.id].name)}</span><span class="def">${i.amt?esc(i.amt):fmt(i.qty,i.unit)}</span></li>`).join("")||`<li><span class="txt">None yet</span></li>`)+`</ul></div>`+(r.steps?`<div><b class="lab">Cooking instructions</b><div class="steps">${esc(r.steps)}</div></div>`:"")+`<div class="acts"><button class="btn" data-ra="add" data-id="${id}">Add to pick list</button><button class="btn alt" data-ra="edit" data-id="${id}">Edit</button><button class="btn alt" data-ra="close">Close</button></div>`;
   $("#vsheet").hidden=false;
 }
 $("#vsheet").onclick=e=>{
@@ -311,7 +327,7 @@ function openRecipe(id){
   drawIng();drawRes();$("#rsheet").hidden=false;if(!id)$("#rname").focus();
 }
 function drawIng(){
-  $("#ring").innerHTML=rd.items.length?rd.items.map(i=>{const c=S.catalog[i.id];return `<div class="ri"><span class="nm">${esc(c.name)}<small>${esc(key(c))} · ${esc(ais(c))}</small></span><span class="step"><button type="button" data-ra="dec" data-id="${i.id}" aria-label="Less">−</button><input class="qin" data-id="${i.id}" inputmode="decimal" value="${num(i.qty)}" aria-label="Amount for ${esc(c.name)}"><small class="un">${esc(i.unit||"")}</small><button type="button" data-ra="inc" data-id="${i.id}" aria-label="More">+</button></span><button type="button" class="ed" data-ra="del" data-id="${i.id}" aria-label="Remove ${esc(c.name)}">×</button></div>`}).join(""):`<div style="padding:6px 0;color:var(--mute)">No ingredients yet. Search below to add some.</div>`;
+  $("#ring").innerHTML=rd.items.length?rd.items.map(i=>{const c=S.catalog[i.id];return `<div class="ri"><span class="nm">${esc(c.name)}<small>${i.amt?esc(i.amt)+" · ":""}${esc(key(c))} · ${esc(ais(c))}</small></span><span class="step"><button type="button" data-ra="dec" data-id="${i.id}" aria-label="Less">−</button><input class="qin" data-id="${i.id}" inputmode="decimal" value="${num(i.qty)}" aria-label="Amount for ${esc(c.name)}"><small class="un">${esc(i.unit||"")}</small><button type="button" data-ra="inc" data-id="${i.id}" aria-label="More">+</button></span><button type="button" class="ed" data-ra="del" data-id="${i.id}" aria-label="Remove ${esc(c.name)}">×</button></div>`}).join(""):`<div style="padding:6px 0;color:var(--mute)">No ingredients yet. Search below to add some.</div>`;
 }
 function drawRes(){
   const q=$("#rq").value.trim().toLowerCase(),have=new Set(rd.items.map(i=>i.id));
@@ -340,8 +356,85 @@ $("#rdel").onclick=()=>{if(rd&&rd.id&&confirm("Delete "+S.recipes[rd.id].name+"?
 $("#rsave").onclick=()=>{
   const name=$("#rname").value.trim();if(!name){$("#rname").focus();return}
   const id=rd.id||"r"+Math.random().toString(36).slice(2,9);
-  apply({["recipes."+id]:{name,items:rd.items.map(i=>({id:i.id,qty:+i.qty||1,unit:i.unit||""})),steps:$("#rs").value.trim()}});
+  apply({["recipes."+id]:{name,items:rd.items.map(i=>({id:i.id,qty:+i.qty||1,unit:i.unit||"",amt:i.amt||""})),steps:$("#rs").value.trim()}});
   $("#rsheet").hidden=true;rd=null;toast("Recipe saved");
+};
+let pd=null;
+const UNITS=new Set("cup cups tbsp tbsps tablespoon tablespoons tsp tsps teaspoon teaspoons oz ounce ounces lb lbs pound pounds g gram grams kg ml l liter litre liters litres slice slices clove cloves head heads can cans bunch pinch dash package stalk stalks sprig sprigs piece pieces".split(" "));
+const STOP=new Set("ground a an the of or and to for with fresh freshly large small medium chopped diced minced sliced crushed optional light whole black plus extra taste cup tablespoon tbsp tsp teaspoon oz ounce lb pound g gram kg ml l liter litre pint quart slice clove pinch dash piece stalk sprig bunch can package pkg".split(" "));
+const ALIAS={mayonnaise:"mayo",parmesan:"parm",scallion:"green onion"};
+function tok(s){
+  const w=String(s).toLowerCase().replace(/\([^)]*\)/g," ").replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(Boolean).map(x=>x.replace(/ies$/,"y").replace(/oes$/,"o").replace(/([^s])s$/,"$1")).map(x=>ALIAS[x]||x);
+  return [...new Set(w.join(" ").split(" ").filter(x=>x&&!STOP.has(x)&&!/^\d+$/.test(x)))];
+}
+const score=(a,b)=>{const n=a.filter(x=>b.includes(x)).length;return n?n/Math.sqrt(a.length*b.length):0};
+function cands(text){
+  const alts=text.split(/\s+or\s+/i).map(tok).filter(a=>a.length);
+  return items().map(i=>{const b=tok(i.name);let best={s:0,cov:false};for(const a of alts){const v=score(a,b);if(v>best.s)best={s:v,cov:a.every(x=>b.includes(x))}}return{i,s:best.s,cov:best.cov}}).filter(x=>x.s>0).sort((x,y)=>y.s-x.s||sOrd(key(x.i),key(y.i))||x.i.name.length-y.i.name.length).slice(0,6);
+}
+function parseLine(raw){
+  let t=raw.replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/^\s*\[\s*[xX]?\s*\]\s*/,"").replace(/^[\s▢☐□•*\-–—#>]+/,"").trim();
+  if(!t||/:$/.test(t))return null;
+  const disp=t,parts=t.split(/\s*,\s*/).filter(Boolean);
+  t=parts[0];for(const x of parts.slice(1))if(/^or\s/i.test(x))t+=" "+x;
+  t=t.replace(/\(optional\)/ig,"").trim();
+  const m=t.match(/^((?:\d+\s+)?\d+\/\d+|\d*\.?\d+\s*[½¼¾⅓⅔]?|[½¼¾⅓⅔])\s+(.*)$/);
+  let amt="",rest=t,after=t;
+  if(m){amt=m[1].trim();rest=after=m[2];const u=rest.match(/^([A-Za-z]+)\.?\s+(.*)$/);if(u&&UNITS.has(u[1].toLowerCase())){amt+=" "+u[1];rest=u[2]}}
+  const nm=rest.replace(/\([^)]*\)/g,"").replace(/^of\s+/i,"").trim().replace(/\b[a-z]/g,c=>c.toUpperCase());
+  return {disp,amt,nm,match:after};
+}
+function openPaste(){
+  pd=null;$("#pname").value="";$("#ping").value="";$("#psteps").value="";
+  $("#pstep1").hidden=false;$("#pstep2").hidden=true;$("#psheet").hidden=false;$("#pname").focus();
+}
+function secOpts(i){
+  const st=pd.rows[i].ns.trim().toLowerCase();
+  return [...new Set(items().filter(x=>key(x).toLowerCase()===st).map(ais))].sort(nat).map(x=>`<option value="${esc(x)}">`).join("");
+}
+function drawPaste(){
+  const sts=[...new Set(items().map(i=>i.store).filter(Boolean))].sort(sOrd);
+  $("#prows").innerHTML=pd.rows.map((r,i)=>{
+    const opts=r.c.map(id=>`<option value="${id}"${r.sel===id?" selected":""}>${esc(S.catalog[id].name)} — ${esc(key(S.catalog[id]))}</option>`).join("")+`<option value="__new"${r.sel==="__new"?" selected":""}>＋ New item</option><option value="__skip"${r.sel==="__skip"?" selected":""}>Skip</option>`;
+    const nw=r.sel==="__new"?`<input class="pnn" data-i="${i}" value="${esc(r.nn)}" aria-label="New item name"><div class="row"><input class="pns" data-i="${i}" list="pdst" value="${esc(r.ns)}" placeholder="Store"><input class="pnc" data-i="${i}" list="pdc${i}" value="${esc(r.na)}" placeholder="Section"></div><datalist id="pdc${i}">${secOpts(i)}</datalist>`:"";
+    return `<div class="pr"><div class="po">${esc(r.disp)}</div><select class="pm" data-i="${i}">${opts}</select>${nw}</div>`;
+  }).join("")+`<datalist id="pdst">${sts.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+}
+$("#pgo").onclick=()=>{
+  const ls=$("#ping").value.split(/\n/).map(parseLine).filter(Boolean);
+  if(!ls.length){alert("Paste at least one ingredient line first.");return}
+  const rows=ls.map(l=>{const c=cands(l.match);return{...l,c:c.map(x=>x.i.id),sel:c[0]&&(c[0].s>=.8||(c[0].cov&&c[0].s>=.7))?c[0].i.id:"__new",nn:l.nm,ns:"",na:""}});
+  const cnt={};for(const r of rows)if(r.sel!=="__new"){const st=key(S.catalog[r.sel]);cnt[st]=(cnt[st]||0)+1}
+  const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||"";
+  for(const r of rows)r.ns=top;
+  pd={name:$("#pname").value.trim(),steps:$("#psteps").value.trim(),rows};
+  $("#pstep1").hidden=true;$("#pstep2").hidden=false;drawPaste();
+};
+$("#prows").addEventListener("change",e=>{
+  const el=e.target,r=pd&&pd.rows[+el.dataset.i];if(!r)return;
+  if(el.classList.contains("pm")){r.sel=el.value;drawPaste()}
+  else if(el.classList.contains("pns")){r.ns=el.value;const d=$("#pdc"+el.dataset.i);if(d)d.innerHTML=secOpts(+el.dataset.i)}
+});
+$("#prows").addEventListener("input",e=>{
+  const el=e.target,r=pd&&pd.rows[+el.dataset.i];if(!r)return;
+  if(el.classList.contains("pnn"))r.nn=el.value;else if(el.classList.contains("pns"))r.ns=el.value;else if(el.classList.contains("pnc"))r.na=el.value;
+});
+$("#pback").onclick=()=>{$("#pstep2").hidden=true;$("#pstep1").hidden=false};
+$("#pcx").onclick=$("#pcx2").onclick=()=>{$("#psheet").hidden=true;pd=null};
+$("#pdone").onclick=()=>{
+  const ch={},its=[],seen=new Set();
+  for(const r of pd.rows){
+    if(r.sel==="__skip")continue;
+    if(r.sel==="__new"){
+      const nm=r.nn.trim(),st=r.ns.trim();
+      if(!nm||!st){alert("Choose a store for "+(nm||r.disp)+" so it goes on the right list.");return}
+      const id="n"+Math.random().toString(36).slice(2,9);
+      ch["catalog."+id]={name:nm,store:canon("store",st),aisle:canon("aisle",r.na.trim()||"Other"),qty:1,unit:""};
+      its.push({id,qty:1,unit:"",amt:r.amt});
+    }else if(!seen.has(r.sel)){seen.add(r.sel);const c=S.catalog[r.sel];its.push({id:r.sel,qty:c.qty,unit:c.unit||"",amt:r.amt})}
+  }
+  apply(ch);$("#psheet").hidden=true;
+  openRecipe();rd.items=its;$("#rname").value=pd.name;$("#rs").value=pd.steps;drawIng();drawRes();pd=null;
 };
 function printHtml(){
   const rows=Object.entries(S.trip).filter(([id,t])=>S.catalog[id]&&!t.got).map(([id,t])=>({id,...S.catalog[id],...t}));
@@ -384,6 +477,7 @@ $("#main").addEventListener("click",e=>{
   else if(a==="flt"){flt=b.dataset.v;render()}
   else if(a==="shopst"){shopStore=b.dataset.v;render()}
   else if(a==="runmark")apply({["rsel."+id]:undefined});
+  else if(a==="rpaste")openPaste();
   else if(a==="rnew")openRecipe();
   else if(a==="rview")viewRecipe(id);
   else if(a==="radd")addRecipe(id);
