@@ -74,6 +74,7 @@ h3.sec{display:flex;align-items:center;justify-content:space-between}
 .tg small{color:var(--mute);font-weight:400;font-size:13px;margin-left:4px}
 ul[hidden]{display:none}
 textarea{resize:vertical}
+.ram{margin-top:4px;padding:6px 8px;font-size:15px;border-radius:8px}
 .pr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;margin-top:8px}
 .po{font-size:14px;color:var(--mute)}
 .rc h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -150,7 +151,7 @@ body>*:not(#print){display:none!important}
 <div class="sheet" id="rsheet" hidden><div class="card">
 <h2 id="rh" style="margin:0"></h2>
 <label>Recipe name<input id="rname" placeholder="e.g. Tacos"></label>
-<div><b class="lab">Ingredients</b><div id="ring"></div></div>
+<div><b class="lab">Ingredients</b><div class="lab" style="font-weight:400">Recipe amount is what you cook with. The number with − and + is how much of the item goes on your pick list.</div><div id="ring"></div></div>
 <label>Add ingredient<input id="rq" type="search" placeholder="Search your items"></label>
 <div class="rres" id="rres"></div>
 <button type="button" class="btn alt" id="rnew">New item…</button>
@@ -173,7 +174,7 @@ body>*:not(#print){display:none!important}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"});
-const VER=26;let _ord;
+const VER=27;let _ord;
 const sOrd=(a,b)=>{const o=_ord||(_ord=(window.STORE_ORDER||[...new Set((window.SEED||[]).flatMap(t=>t.items.map(x=>x[0])))]).map(x=>x.toLowerCase())),i=o.indexOf(a.toLowerCase()),j=o.indexOf(b.toLowerCase());return(i<0?1e9:i)-(j<0?1e9:j)||nat(a,b)};
 const STEP={g:50,ml:50,kg:.5,L:.5,l:.5,lb:.5},step=u=>STEP[u]??1;
 const num=q=>{q=parseFloat(q);return isNaN(q)?"":+q.toFixed(2)};
@@ -332,7 +333,7 @@ function openRecipe(id){
   drawIng();drawRes();$("#rsheet").hidden=false;if(!id)$("#rname").focus();
 }
 function drawIng(){
-  $("#ring").innerHTML=rd.items.length?rd.items.map(i=>{const c=S.catalog[i.id];return `<div class="ri"><span class="nm">${esc(c.name)}<small>${i.amt?esc(i.amt)+" · ":""}${esc(key(c))} · ${esc(ais(c))}</small></span><span class="step"><button type="button" data-ra="dec" data-id="${i.id}" aria-label="Less">−</button><input class="qin" data-id="${i.id}" inputmode="decimal" value="${num(i.qty)}" aria-label="Amount for ${esc(c.name)}"><small class="un">${esc(i.unit||"")}</small><button type="button" data-ra="inc" data-id="${i.id}" aria-label="More">+</button></span><button type="button" class="ed" data-ra="del" data-id="${i.id}" aria-label="Remove ${esc(c.name)}">×</button></div>`}).join(""):`<div style="padding:6px 0;color:var(--mute)">No ingredients yet. Search below to add some.</div>`;
+  $("#ring").innerHTML=rd.items.length?rd.items.map(i=>{const c=S.catalog[i.id];return `<div class="ri"><span class="nm">${esc(c.name)}<small>${esc(key(c))} · ${esc(ais(c))}</small><input class="ram" data-id="${i.id}" value="${esc(i.amt||"")}" placeholder="Recipe amount, e.g. 1/2 cup" aria-label="Recipe amount for ${esc(c.name)}"></span><span class="step"><button type="button" data-ra="dec" data-id="${i.id}" aria-label="Less">−</button><input class="qin" data-id="${i.id}" inputmode="decimal" value="${num(i.qty)}" aria-label="Amount for ${esc(c.name)}"><small class="un">${esc(i.unit||"")}</small><button type="button" data-ra="inc" data-id="${i.id}" aria-label="More">+</button></span><button type="button" class="ed" data-ra="del" data-id="${i.id}" aria-label="Remove ${esc(c.name)}">×</button></div>`}).join(""):`<div style="padding:6px 0;color:var(--mute)">No ingredients yet. Search below to add some.</div>`;
 }
 function drawRes(){
   const q=$("#rq").value.trim().toLowerCase(),have=new Set(rd.items.map(i=>i.id));
@@ -346,6 +347,10 @@ $("#rsheet").addEventListener("change",e=>{
   const n=parseFloat(String(el.value).replace(",","."));
   if(n>0)it.qty=+n.toFixed(2);
   el.value=num(it.qty);
+});
+$("#rsheet").addEventListener("input",e=>{
+  const el=e.target;if(!rd||!el.classList.contains("ram"))return;
+  const it=rd.items.find(i=>i.id===el.dataset.id);if(it)it.amt=el.value;
 });
 $("#rsheet").onclick=e=>{
   const b=e.target.closest("[data-ra]");if(!b||!rd)return;
@@ -393,22 +398,23 @@ function openPaste(){
   pd=null;$("#pname").value="";$("#ping").value="";$("#psteps").value="";
   $("#pstep1").hidden=false;$("#pstep2").hidden=true;$("#psheet").hidden=false;$("#pname").focus();
 }
-function secOpts(i){
-  const st=pd.rows[i].ns.trim().toLowerCase();
-  return [...new Set(items().filter(x=>key(x).toLowerCase()===st).map(ais))].sort(nat).map(x=>`<option value="${esc(x)}">`).join("");
-}
 function drawPaste(){
   const sts=[...new Set(items().map(i=>i.store).filter(Boolean))].sort(sOrd);
+  const op=(v,l,sel)=>`<option value="${esc(v)}"${sel?" selected":""}>${esc(l)}</option>`;
   $("#prows").innerHTML=pd.rows.map((r,i)=>{
-    const opts=r.c.map(id=>`<option value="${id}"${r.sel===id?" selected":""}>${esc(S.catalog[id].name)} — ${esc(key(S.catalog[id]))}</option>`).join("")+`<option value="__new"${r.sel==="__new"?" selected":""}>＋ New item</option><option value="__skip"${r.sel==="__skip"?" selected":""}>Skip</option>`;
-    const nw=r.sel==="__new"?`<input class="pnn" data-i="${i}" value="${esc(r.nn)}" aria-label="New item name"><div class="row"><input class="pns" data-i="${i}" list="pdst" value="${esc(r.ns)}" placeholder="Store"><input class="pnc" data-i="${i}" list="pdc${i}" value="${esc(r.na)}" placeholder="Section"></div><datalist id="pdc${i}">${secOpts(i)}</datalist>`:"";
+    const opts=r.c.map(id=>op(id,S.catalog[id].name+" — "+key(S.catalog[id]),r.sel===id)).join("")+op("__new","＋ New item",r.sel==="__new")+op("__skip","Skip",r.sel==="__skip");
+    let nw="";
+    if(r.sel==="__new"){
+      const secs=r.nsNew?[]:[...new Set(items().filter(x=>key(x)===r.ns).map(ais))].sort(nat);
+      nw=`<input class="pnn" data-i="${i}" value="${esc(r.nn)}" aria-label="New item name"><div class="row"><div style="display:grid;gap:6px"><select class="pns" data-i="${i}">${op("","Store…",!r.nsNew&&!r.ns)}${sts.map(x=>op(x,x,!r.nsNew&&r.ns===x)).join("")}${op("__new","＋ New store…",r.nsNew)}</select>${r.nsNew?`<input class="pnsn" data-i="${i}" value="${esc(r.ns)}" placeholder="New store name">`:""}</div><div style="display:grid;gap:6px"><select class="pnc" data-i="${i}">${op("","Section…",!r.naNew&&!r.na)}${secs.map(x=>op(x,x,!r.naNew&&r.na===x)).join("")}${op("__new","＋ New section…",r.naNew)}</select>${r.naNew?`<input class="pncn" data-i="${i}" value="${esc(r.na)}" placeholder="New section name">`:""}</div></div>`;
+    }
     return `<div class="pr"><div class="po">${esc(r.disp)}</div><select class="pm" data-i="${i}">${opts}</select>${nw}</div>`;
-  }).join("")+`<datalist id="pdst">${sts.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+  }).join("");
 }
 $("#pgo").onclick=()=>{
   const ls=$("#ping").value.split(/\n/).map(parseLine).filter(Boolean);
   if(!ls.length){alert("Paste at least one ingredient line first.");return}
-  const rows=ls.map(l=>{const c=cands(l.match);return{...l,c:c.map(x=>x.i.id),sel:c[0]&&(c[0].s>=.8||(c[0].cov&&c[0].s>=.7))?c[0].i.id:"__new",nn:l.nm,ns:"",na:""}});
+  const rows=ls.map(l=>{const c=cands(l.match);return{...l,c:c.map(x=>x.i.id),sel:c[0]&&(c[0].s>=.8||(c[0].cov&&c[0].s>=.7))?c[0].i.id:"__new",nn:l.nm,ns:"",na:"",nsNew:false,naNew:false}});
   const cnt={};for(const r of rows)if(r.sel!=="__new"){const st=key(S.catalog[r.sel]);cnt[st]=(cnt[st]||0)+1}
   const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||"";
   for(const r of rows)r.ns=top;
@@ -416,13 +422,15 @@ $("#pgo").onclick=()=>{
   $("#pstep1").hidden=true;$("#pstep2").hidden=false;drawPaste();
 };
 $("#prows").addEventListener("change",e=>{
-  const el=e.target,r=pd&&pd.rows[+el.dataset.i];if(!r)return;
-  if(el.classList.contains("pm")){r.sel=el.value;drawPaste()}
-  else if(el.classList.contains("pns")){r.ns=el.value;const d=$("#pdc"+el.dataset.i);if(d)d.innerHTML=secOpts(+el.dataset.i)}
+  const el=e.target,r=pd&&pd.rows[+el.dataset.i],c=el.classList;if(!r)return;
+  const foc=cls=>{const t=document.querySelector("."+cls+'[data-i="'+el.dataset.i+'"]');if(t)t.focus()};
+  if(c.contains("pm")){r.sel=el.value;drawPaste()}
+  else if(c.contains("pns")){r.nsNew=el.value==="__new";r.ns=r.nsNew?"":el.value;r.na="";r.naNew=false;drawPaste();if(r.nsNew)foc("pnsn")}
+  else if(c.contains("pnc")){r.naNew=el.value==="__new";r.na=r.naNew?"":el.value;drawPaste();if(r.naNew)foc("pncn")}
 });
 $("#prows").addEventListener("input",e=>{
-  const el=e.target,r=pd&&pd.rows[+el.dataset.i];if(!r)return;
-  if(el.classList.contains("pnn"))r.nn=el.value;else if(el.classList.contains("pns"))r.ns=el.value;else if(el.classList.contains("pnc"))r.na=el.value;
+  const el=e.target,r=pd&&pd.rows[+el.dataset.i],c=el.classList;if(!r)return;
+  if(c.contains("pnn"))r.nn=el.value;else if(c.contains("pnsn"))r.ns=el.value;else if(c.contains("pncn"))r.na=el.value;
 });
 $("#pback").onclick=()=>{$("#pstep2").hidden=true;$("#pstep1").hidden=false};
 $("#pcx").onclick=$("#pcx2").onclick=()=>{$("#psheet").hidden=true;pd=null};
